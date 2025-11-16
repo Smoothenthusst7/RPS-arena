@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>RPS Arena — Multiplayer</title>
+    <style>
+        /* ===== Gamer Neon UI (style C) ===== */
+        :root {
+            --bg: #06060a;
+            --panel: #0f0f14;
+            --neon1: #9d4edd;
+            --neon2: #6ad0ff;
+            --muted: rgba(255, 255, 255, 0.85);
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            font-family: Poppins, system-ui, -apple-system;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(800px 400px at 10% 10%, rgba(109, 40, 217, 0.06), transparent), linear-gradient(180deg, #040406, #071026 100%);
+            color: var(--muted);
+        }
+
+        .shell {
+            width: 980px;
+            max-width: 96%;
+            border-radius: 18px;
+            padding: 22px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.005));
+            border: 1px solid rgba(157, 78, 221, 0.08);
+            box-shadow: 0 20px 60px rgba(11, 12, 20, 0.7);
+            backdrop-filter: blur(6px);
+            position: relative;
+            overflow: hidden
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 28px;
+            color: var(--neon1);
+            text-shadow: 0 6px 20px rgba(109, 40, 217, 0.12)
+        }
+
+        .score {
+            font-size: 15px
+        }
+
+        .score .slot {
+            display: inline-block;
+            margin-left: 12px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.02));
+            border: 1px solid rgba(255, 255, 255, 0.02)
+        }
+
+        main {
+            display: flex;
+            gap: 20px;
+            margin-top: 18px;
+            align-items: flex-start
+        }
+
+        .left {
+            width: 320px
+        }
+
+        .panel {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.005));
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.02)
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 8px
+        }
+
+        .btn {
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            color: white;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.04)
+        }
+
+        .btn.primary {
+            background: linear-gradient(90deg, var(--neon2), var(--neon1));
+            color: #04121a;
+            font-weight: 700;
+            box-shadow: 0 6px 28px rgba(109, 40, 217, 0.12)
+        }
+
+        .add-friend {
+            background: #4a90ff;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: none;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 8px 30px rgba(74, 144, 255, 0.12)
+        }
+
+        .add-friend:hover {
+            transform: scale(1.03)
+        }
+
+        .center {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center
+        }
+
+        .choices {
+            display: flex;
+            gap: 14px;
+            margin-top: 16px
+        }
+
+        .choice {
+            padding: 14px 22px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.01));
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            cursor: pointer;
+            min-width: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-weight: 700
+        }
+
+        .choice:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 18px 40px rgba(109, 40, 217, 0.06)
+        }
+
+        .vs {
+            margin: 18px 0;
+            color: #ff8aa0;
+            font-weight: 700
+        }
+
+        #result {
+            min-height: 120px;
+            margin-top: 8px;
+            white-space: pre-line;
+            color: rgba(255, 255, 255, 0.9)
+        }
+
+        .bottom-center {
+            margin-top: 18px
+        }
+
+        input[type=number] {
+            width: 70px;
+            padding: 8px;
+            border-radius: 8px;
+            border: none;
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--muted);
+            text-align: center
+        }
+
+        /* Mode entry full-screen */
+        #entry {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, rgba(2, 4, 12, 0.75), rgba(2, 4, 12, 0.9));
+            z-index: 10000
+        }
+
+        #entry .box {
+            padding: 26px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            border: 1px solid rgba(157, 78, 221, 0.06);
+            text-align: center
+        }
+
+        #entry button {
+            margin: 10px;
+            padding: 12px 20px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            color: white
+        }
+
+        #entry .ai {
+            background: #29b6f6
+        }
+
+        #entry .friend {
+            background: #9d4edd
+        }
+
+        /* Invite modal (fade-in) */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 13000
+        }
+
+        .modal.show {
+            display: flex;
+            animation: fade .18s ease both
+        }
+
+        @keyframes fade {
+            from {
+                opacity: 0;
+                transform: scale(.98)
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1)
+            }
+        }
+
+        .modal-card {
+            width: 420px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            padding: 18px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.03)
+        }
+
+        textarea {
+            width: 100%;
+            height: 84px;
+            border-radius: 8px;
+            padding: 10px;
+            background: #08121a;
+            color: var(--muted);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            resize: none
+        }
+
+        .modal .row {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 10px
+        }
+
+        /* game-over overlay */
+        #gameOverOverlay {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.7));
+            z-index: 14000
+        }
+
+        .game-card {
+            padding: 20px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            border: 1px solid rgba(255, 255, 255, 0.03)
+        }
+
+        /* small */
+        @media(max-width:860px) {
+            .shell {
+                width: 96%;
+                padding: 14px
+            }
+
+            main {
+                flex-direction: column
+            }
+
+            .left {
+                width: 100%
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Entry screen -->
+    <div id="entry">
+        <div class="box">
+            <h2 style="margin:0 0 12px;color:var(--neon2)">Welcome to RPS Arena</h2>
+            <div style="margin-bottom:12px;color:rgba(255,255,255,0.8)">Choose a mode to begin</div>
+            <div style="display:flex;gap:12px;justify-content:center">
+                <button id="btn-ai" class="ai">Play vs Computer</button>
+                <button id="btn-friend" class="friend">Play with Friend</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="shell" id="app" aria-hidden="true" style="display:none">
+        <header>
+            <h1>RPS ARENA</h1>
+            <div class="score"> <span class="slot">You: <b id="player-score">0</b></span> <span class="slot"
+                    id="ai-wrap">AI: <b id="ai-score">0</b></span> </div>
+        </header>
+
+        <main>
+            <div class="left">
+                <div class="panel">
+                    <div style="font-weight:700;color:var(--neon1)">Controls</div>
+                    <div class="controls" style="margin-top:10px">
+                        <button id="host-new" class="btn primary">New Game</button>
+                        <button id="addFriend" class="add-friend" title="Invite friend" style="display:none">➕
+                            Invite</button>
+                    </div>
+                </div>
+
+                <div class="panel" style="margin-top:14px">
+                    <div style="font-weight:700;color:var(--neon2)">Settings</div>
+                    <div style="margin-top:10px" class="controls">
+                        <label style="font-size:13px">Rounds</label>
+                        <input id="rounds" type="number" min="1" value="5">
+                        <button id="setRounds" class="btn">Set</button>
+                    </div>
+                </div>
+
+                <div class="panel" style="margin-top:12px">
+                    <div style="font-weight:700;color:var(--neon1)">Leaderboard</div>
+                    <div id="lbList" style="margin-top:8px;font-size:13px;color:rgba(255,255,255,0.75)">No entries yet
+                    </div>
+                </div>
+            </div>
+
+            <div class="center">
+                <div class="panel" style="width:100%;text-align:center">
+                    <div style="font-weight:700;color:var(--neon2);font-size:18px">Make your move</div>
+                    <div class="choices">
+                        <button class="choice" data-choice="rock">🪨 Rock</button>
+                        <button class="choice" data-choice="paper">📄 Paper</button>
+                        <button class="choice" data-choice="scissors">✂️ Scissors</button>
+                    </div>
+
+                    <div class="vs">VS</div>
+                    <div id="result">Choose your move</div>
+
+                    <div class="bottom-center">
+                        <button id="setRoundsBtn" class="btn">Set Rounds</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Invite modal -->
+    <div id="inviteModal" class="modal" aria-hidden="true">
+        <div class="modal-card">
+            <div style="font-weight:700;color:var(--neon1)">Invite a friend</div>
+            <div style="font-size:13px;color:rgba(255,255,255,0.75);margin-bottom:8px">Share this secure link (no
+                personal data)</div>
+            <textarea id="inviteLink" readonly></textarea>
+            <div class="row" style="margin-top:12px">
+                <button id="copyInvite" class="btn primary">Copy</button>
+                <button id="closeInvite" class="btn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game over overlay -->
+    <div id="gameOverOverlay"
+        style="display:none;align-items:center;justify-content:center;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:14000">
+        <div class="game-card">
+            <div id="finalResultText" style="font-weight:700;color:var(--neon1);font-size:18px;margin-bottom:12px">
+            </div>
+            <div style="display:flex;gap:10px;justify-content:center">
+                <button id="newGameOverlay" class="btn primary">New Game</button>
+                <button id="closeResult" class="btn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ================= State & Helpers ================= */
+        const secureRoomID = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); return Array.from(b).map(x => x.toString(16).padStart(2, '0')).join(''); };
+
+        let multiplayer = false, guest = false, room = null, ws = null, isHost = false;
+        let playerScore = 0, aiScore = 0, totalRounds = parseInt(document.getElementById('rounds').value, 10) || 5, roundsPlayed = 0;
+        const choiceEls = document.querySelectorAll('.choice');
+        const resultEl = document.getElementById('result');
+        const playerScoreEl = document.getElementById('player-score');
+        const aiScoreEl = document.getElementById('ai-score');
+        const aiWrap = document.getElementById('ai-wrap');
+
+        const shell = document.getElementById('app');
+        const entry = document.getElementById('entry');
+        const addFriend = document.getElementById('addFriend');
+        const inviteModal = document.getElementById('inviteModal');
+        const inviteLinkTA = document.getElementById('inviteLink');
+        const copyInvite = document.getElementById('copyInvite');
+        const closeInvite = document.getElementById('closeInvite');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const finalResultText = document.getElementById('finalResultText');
+
+        /* Update title briefly */
+        let titleTimer = null, defaultTitle = document.title;
+        function flashTitle(text) {
+            clearTimeout(titleTimer); document.title = text + ' — RPS Arena';
+            titleTimer = setTimeout(() => document.title = defaultTitle, 4000);
+        }
+
+        /* Local utility: show ephemeral message */
+        let tempT = null;
+        function tempMessage(t) { resultEl.textContent = t; clearTimeout(tempT); tempT = setTimeout(() => { resultEl.textContent = ''; }, 2200); }
+
+        /* ================= Entry Buttons ================= */
+        document.getElementById('btn-ai').addEventListener('click', () => { multiplayer = false; entry.style.display = 'none'; shell.style.display = 'block'; shell.setAttribute('aria-hidden', 'false'); aiWrap.style.display = ''; addFriend.style.display = 'none'; });
+        document.getElementById('btn-friend').addEventListener('click', () => {
+            multiplayer = true; entry.style.display = 'none'; shell.style.display = 'block'; shell.setAttribute('aria-hidden', 'false');
+            // host will create link and show invite button
+            if (!location.search.includes('room=')) { isHost = true; addFriend.style.display = 'inline-block'; aiWrap.style.display = 'none'; }
+            else { guest = true; addFriend.style.display = 'none'; aiWrap.style.display = 'none'; }
+        });
+
+        /* ================= Invite Modal & Link ================= */
+        addFriend.addEventListener('click', () => {
+            if (guest) return;
+            room = secureRoomID();
+            const url = window.location.origin + window.location.pathname + '?room=' + room;
+            inviteLinkTA.value = url;
+            inviteModal.classList.add('show'); inviteModal.style.display = 'flex'; inviteModal.setAttribute('aria-hidden', 'false');
+            // start server connection as host (try)
+            connectWS(room, true);
+        });
+        closeInvite.addEventListener('click', () => { inviteModal.classList.remove('show'); inviteModal.style.display = 'none'; inviteModal.setAttribute('aria-hidden', 'true'); });
+        copyInvite.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(inviteLinkTA.value); copyInvite.textContent = 'Copied!'; } catch (e) { inviteLinkTA.select(); document.execCommand('copy'); copyInvite.textContent = 'Copied!'; }
+            setTimeout(() => copyInvite.textContent = 'Copy', 1300);
+        });
+
+        /* If page opened with ?room=..., attempt to join as guest */
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('room')) {
+            room = params.get('room'); multiplayer = true; guest = true; isHost = false;
+            // hide host-only controls
+            addFriend.style.display = 'none';
+            document.getElementById('host-new').style.display = 'none';
+            // attempt WS connect
+            setTimeout(() => connectWS(room, false), 100);
+        }
+
+        /* ================= WebSocket Multiplayer Client (simple protocol) =================
+        Protocol messages (JSON):
+        {type:'join',room:'ROOM'} -> sent on connect
+        {type:'joined',role:'host'|'guest'} -> server ack
+        {type:'move',choice:'rock'|'paper'|'scissors'} -> a player's move
+        {type:'state', playerScore, aiScore, roundsPlayed, totalRounds} -> broadcast state
+        {type:'end'} -> end match
+        ------------------------------------------------- */
+
+        function connectWS(roomId, asHost) {
+            // try to connect to ws://localhost:8080 (local dev). Use ws/wss depending on origin.
+            const proto = (location.protocol === 'https:') ? 'wss:' : 'ws:';
+            const host = proto + '//' + (location.hostname || 'localhost') + ':8080';
+            try {
+                ws = new WebSocket(host);
+            } catch (e) {
+                tempMessage('Multiplayer server unavailable (run server for real-time). Demo mode active.');
+                return;
+            }
+            ws.onopen = () => {
+                ws.send(JSON.stringify({ type: 'join', room: roomId, asHost: !!asHost }));
+                tempMessage('Connected to multiplayer server (demo)');
+            };
+            ws.onmessage = (ev) => {
+                try {
+                    const msg = JSON.parse(ev.data);
+                    if (msg.type === 'joined') { // {role:'host'|'guest'}
+                        if (msg.role === 'host') { isHost = true; guest = false; multiplayer = true; tempMessage('You are host'); }
+                        else { isHost = false; guest = true; multiplayer = true; tempMessage('Guest connected'); }
+                    } else if (msg.type === 'move') {
+                        // other player's move - in demo we just show it
+                        // No secret moves: both moves are shared here (simple)
+                        handleRemoteMove(msg.choice, msg.from);
+                    } else if (msg.type === 'state') {
+                        // sync state
+                        playerScore = msg.playerScore; aiScore = msg.aiScore; roundsPlayed = msg.roundsPlayed; totalRounds = msg.totalRounds;
+                        playerScoreEl.textContent = playerScore; aiScoreEl.textContent = aiScore;
+                        if (msg.end) showEndOverlay(msg.endText);
+                    }
+                } catch (e) { }
+            };
+            ws.onclose = () => tempMessage('Disconnected from multiplayer server');
+            ws.onerror = () => tempMessage('WebSocket error (server may be offline)');
+        }
+
+        /* Handle remote move (display) */
+        function handleRemoteMove(choice, from) {
+            // show opponent choice visually, but we decide scoring only on host
+            resultEl.textContent = `${from} played: ${choice}`;
+        }
+
+        /* ================= Game (host-driven) ================= */
+        function aiPick() { const arr = ['rock', 'paper', 'scissors']; return arr[Math.floor(Math.random() * 3)]; }
+        function decideWinner(p, a) { if (p === a) return 'draw'; if ((p === 'rock' && a === 'scissors') || (p === 'paper' && a === 'rock') || (p === 'scissors' && a === 'paper')) return 'win'; return 'lose'; }
+        function updateUI(pChoice, opponentChoice, text) {
+            playerScoreEl.textContent = playerScore; aiScoreEl.textContent = aiScore;
+            resultEl.textContent = `You chose: ${pChoice}\n${multiplayer ? (guest ? `Opponent chose: ${opponentChoice}` : `Opponent chose: ${opponentChoice}`) : `AI chose: ${opponentChoice}`}\n${text}`;
+        }
+        function showEndOverlay(text) {
+            finalResultText.textContent = text;
+            gameOverOverlay.style.display = 'flex';
+            choiceEls.forEach(b => b.disabled = true);
+            flashTitle(text);
+            // optionally save leaderboard for host
+            if (isHost) addLBEntry('You', playerScore, aiScore);
+        }
+        function flashTitle(text) { clearTimeout(titleTimer); document.title = text + ' - RPS Arena'; titleTimer = setTimeout(() => document.title = defaultTitle, 4000); }
+
+        /* Play a round: host computes result and broadcasts state; guest sends move to host */
+        function localPlay(choice) {
+            if (multiplayer) {
+                if (guest) {
+                    // send move to host via ws if connected
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        ws.send(JSON.stringify({ type: 'move', room: room, choice: choice, from: 'guest' }));
+                        tempMessage('Move sent to host');
+                    } else {
+                        tempMessage('Not connected to server');
+                    }
+                    return;
+                }
+                // host receives (or simulates) opponent choice, for demo host will also simulate opponent move when guest not present
+            }
+            // compute opponent choice (AI or simulated guest)
+            const opp = (multiplayer && !isHost) ? aiPick() : (multiplayer && isHost && !guest ? aiPick() : aiPick());
+            const res = decideWinner(choice, opp);
+            if (res === 'win') playerScore++; else if (res === 'lose') aiScore++;
+            roundsPlayed++;
+            updateUI(choice, opp, res === 'win' ? 'You Win! 🎉' : res === 'lose' ? 'Opponent Wins! 💀' : "Draw 🤝");
+            playerScoreEl.textContent = playerScore; aiScoreEl.textContent = aiScore;
+            // broadcast state to server if host
+            if (ws && ws.readyState === WebSocket.OPEN && isHost) {
+                ws.send(JSON.stringify({ type: 'state', room: room, playerScore, aiScore, roundsPlayed, totalRounds }));
+            }
+            if (roundsPlayed >= totalRounds) {
+                const winner = (playerScore > aiScore) ? "🎉 You Won!" : (aiScore > playerScore ? "💀 Opponent Won!" : "It's a Draw!");
+                showEndOverlay(winner);
+                if (ws && ws.readyState === WebSocket.OPEN && isHost) {
+                    ws.send(JSON.stringify({ type: 'state', room: room, playerScore, aiScore, roundsPlayed, totalRounds, end: true, endText: winner }));
+                }
+            }
+        }
+
+        /* Attach UI choice handlers */
+        choiceEls.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const c = btn.getAttribute('data-choice');
+                if (multiplayer && guest) { // guest sends move to host
+                    localPlay(c); // for demo mode we let guest also compute locally; in real net host would compute and broadcast
+                } else {
+                    localPlay(c);
+                }
+            });
+        });
+
+        /* Rounds & reset */
+        document.getElementById('setRounds').addEventListener('click', () => {
+            const v = parseInt(document.getElementById('rounds').value, 10);
+            if (!isNaN(v) && v > 0) { totalRounds = v; roundsPlayed = playerScore = aiScore = 0; playerScoreEl.textContent = '0'; aiScoreEl.textContent = '0'; resultEl.textContent = 'Rounds set to ' + v; choiceEls.forEach(b => b.disabled = false); gameOverOverlay.style.display = 'none'; }
+            else tempMessage('Enter valid rounds');
+        });
+        document.getElementById('host-new').addEventListener('click', () => { roundsPlayed = playerScore = aiScore = 0; playerScoreEl.textContent = '0'; aiScoreEl.textContent = '0'; resultEl.textContent = ''; choiceEls.forEach(b => b.disabled = false); });
+        document.getElementById('newGameOverlay').addEventListener('click', () => { gameOverOverlay.style.display = 'none'; roundsPlayed = playerScore = aiScore = 0; playerScoreEl.textContent = '0'; aiScoreEl.textContent = '0'; resultEl.textContent = ''; });
+
+        /* Leaderboard simple local storage */
+        function loadLB() { try { return JSON.parse(localStorage.getItem('rps_lb') || '[]') } catch { return [] } }
+        function saveLB(lb) { localStorage.setItem('rps_lb', JSON.stringify(lb)) }
+        function addLBEntry(name, w, l) { const lb = loadLB(); lb.unshift({ name, w, l, ts: Date.now() }); saveLB(lb.slice(0, 12)); renderLB(); }
+        function renderLB() { const el = document.getElementById('lbList'); const lb = loadLB(); el.innerHTML = ''; if (lb.length === 0) { el.textContent = 'No entries yet'; return; } lb.forEach((it, i) => { const d = document.createElement('div'); d.style.display = 'flex'; d.style.justifyContent = 'space-between'; d.style.padding = '6px 8px'; d.style.marginTop = '6px'; d.innerHTML = `<div style="font-weight:700">${i + 1}. ${it.name}</div><div style="font-size:13px">${it.w}-${it.l}</div>`; el.appendChild(d); }); }
+        renderLB();
+
+    </script>
+</body>
+
+</html>
